@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Illuminati Mind Bomb</title>
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:black;
+color:red;
+font-family:consolas;
+}
+#ui{
+position:absolute;
+top:10px;
+left:10px;
+background:rgba(0,0,0,0.6);
+padding:10px;
+border:1px solid red;
+}
+canvas{display:block;}
+</style>
+</head>
+<body>
+
+<div id="ui">
+Followers: <span id="count">0</span><br>
+Atom: AVAILABLE (SPACE)
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+
+const canvas=document.getElementById("game")
+const ctx=canvas.getContext("2d")
+canvas.width=innerWidth
+canvas.height=innerHeight
+
+let player={x:canvas.width/2,y:canvas.height/2,size:40,speed:5}
+let people=[]
+let followers=0
+let keys={}
+let canAtom=true
+let atomWave=0
+
+document.addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true)
+document.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false)
+
+function spawn(){
+people.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+size:15,
+controlled:false,
+vx:(Math.random()-0.5)*2,
+vy:(Math.random()-0.5)*2
+})
+}
+
+for(let i=0;i<20;i++)spawn()
+
+function atom(){
+for(let p of people){
+if(!p.controlled){
+p.controlled=true
+followers++
+}
+}
+document.getElementById("count").innerText=followers
+}
+
+function update(){
+
+if(keys["w"])player.y-=player.speed
+if(keys["s"])player.y+=player.speed
+if(keys["a"])player.x-=player.speed
+if(keys["d"])player.x+=player.speed
+
+if(keys[" "] && canAtom){
+canAtom=false
+atomWave=200
+atom()
+}
+
+if(Math.random()<0.03 && people.length<300)spawn()
+
+for(let p of people){
+
+let dx=player.x-p.x
+let dy=player.y-p.y
+let dist=Math.hypot(dx,dy)
+
+if(!p.controlled){
+
+if(dist<150){
+p.x-=dx/dist*2
+p.y-=dy/dist*2
+}else{
+p.x+=p.vx
+p.y+=p.vy
+}
+
+if(dist<25){
+p.controlled=true
+followers++
+document.getElementById("count").innerText=followers
+}
+
+}else{
+
+p.x+=dx/dist*1.5
+p.y+=dy/dist*1.5
+
+}
+
+}
+
+}
+
+function draw(){
+
+ctx.fillStyle="rgba(0,0,0,0.25)"
+ctx.fillRect(0,0,canvas.width,canvas.height)
+
+if(atomWave>0){
+ctx.beginPath()
+ctx.arc(player.x,player.y,atomWave,0,Math.PI*2)
+ctx.strokeStyle="rgba(0,255,0,0.6)"
+ctx.lineWidth=5
+ctx.stroke()
+atomWave-=8
+}
+
+for(let p of people){
+ctx.fillStyle=p.controlled?"#00ff44":"white"
+ctx.beginPath()
+ctx.arc(p.x,p.y,p.size/2,0,Math.PI*2)
+ctx.fill()
+}
+
+ctx.fillStyle="gold"
+ctx.beginPath()
+ctx.moveTo(player.x,player.y-20)
+ctx.lineTo(player.x+20,player.y+20)
+ctx.lineTo(player.x-20,player.y+20)
+ctx.closePath()
+ctx.fill()
+
+ctx.fillStyle="black"
+ctx.beginPath()
+ctx.arc(player.x,player.y+5,5,0,Math.PI*2)
+ctx.fill()
+
+}
+
+function loop(){
+update()
+draw()
+requestAnimationFrame(loop)
+}
+
+loop()
+
+</script>
+</body>
+</html>
